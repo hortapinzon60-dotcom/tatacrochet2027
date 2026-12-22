@@ -181,7 +181,7 @@
       </form>
 
       <div class="mt-6 text-center text-xs text-slate-400">
-        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">Tatis</code>
+        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">:3</code>
       </div>
     </div>
   </div>
@@ -658,11 +658,11 @@
       document.getElementById('login-password').value = '';
     }
 
-    // LEER DATOS DESDE GOOGLE SHEETS
+    // LEER DATOS DESDE GOOGLE SHEETS (sin caché)
     async function fetchDataFromSheet() {
       showLoading(true);
       try {
-        const response = await fetch(SCRIPT_URL);
+        const response = await fetch(`${SCRIPT_URL}?t=${Date.now()}`, { cache: 'no-store' });
         const data = await response.json();
         
         if (data.orders) {
@@ -1016,7 +1016,7 @@
 
         closeModal('order-modal');
         resetOrderForm();
-        setTimeout(fetchDataFromSheet, 1000);
+        setTimeout(fetchDataFromSheet, 1500);
       } catch (err) {
         console.error("Error al guardar pedido:", err);
         alert("Error al conectar con la hoja de cálculo.");
@@ -1052,7 +1052,7 @@
         closeModal('expense-modal');
         document.getElementById('expense-desc').value = '';
         document.getElementById('expense-value').value = '';
-        setTimeout(fetchDataFromSheet, 1000);
+        setTimeout(fetchDataFromSheet, 1500);
       } catch (err) {
         console.error("Error al guardar gasto:", err);
         alert("Error al conectar con la hoja de cálculo.");
@@ -1062,13 +1062,17 @@
       }
     }
 
+    // MARCAR PEDIDO COMO ENTREGADO
     async function markOrderDelivered(id) {
-      const o = orders.find(item => item.id == id);
+      const o = orders.find(item => String(item.id) === String(id));
       if (!o) return;
       if (!confirm(`¿Confirmas que el pedido de "${o.client}" ya fue entregado?`)) return;
 
-      showLoading(true);
       const updatedOrder = { ...o, status: 'delivered' };
+      orders = orders.map(item => String(item.id) === String(id) ? updatedOrder : item);
+      renderAll();
+
+      showLoading(true);
       try {
         await fetch(SCRIPT_URL, {
           method: 'POST',
@@ -1076,16 +1080,22 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: "saveOrder", order: updatedOrder })
         });
-        setTimeout(fetchDataFromSheet, 1000);
+        setTimeout(fetchDataFromSheet, 2000);
       } catch (err) {
         console.error("Error al marcar como entregado:", err);
         alert("Error al conectar con la hoja de cálculo.");
-        showLoading(false);
+        fetchDataFromSheet();
       }
     }
 
+    // ELIMINAR PEDIDO (actualiza cuadro y KPIs al instante)
     async function deleteOrder(id) {
       if (!confirm('¿Seguro que deseas eliminar este pedido?')) return;
+
+      // 1. Lo quitamos inmediatamente en pantalla y recalculamos todo
+      orders = orders.filter(o => String(o.id) !== String(id));
+      renderAll();
+
       showLoading(true);
       try {
         await fetch(SCRIPT_URL, {
@@ -1094,14 +1104,21 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: "deleteOrder", id: id })
         });
-        setTimeout(fetchDataFromSheet, 1000);
+        // 2. Confirmamos con la hoja después de 2 segundos
+        setTimeout(fetchDataFromSheet, 2000);
       } catch (err) {
         console.error("Error al eliminar pedido:", err);
+        fetchDataFromSheet();
       }
     }
 
+    // ELIMINAR GASTO (actualiza cuadro y KPIs al instante)
     async function deleteExpense(id) {
       if (!confirm('¿Seguro que deseas eliminar este gasto?')) return;
+
+      expenses = expenses.filter(e => String(e.id) !== String(id));
+      renderAll();
+
       showLoading(true);
       try {
         await fetch(SCRIPT_URL, {
@@ -1110,9 +1127,10 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: "deleteExpense", id: id })
         });
-        setTimeout(fetchDataFromSheet, 1000);
+        setTimeout(fetchDataFromSheet, 2000);
       } catch (err) {
         console.error("Error al eliminar gasto:", err);
+        fetchDataFromSheet();
       }
     }
 
@@ -1133,7 +1151,7 @@
     }
 
     function editOrder(id) {
-      const o = orders.find(item => item.id == id);
+      const o = orders.find(item => String(item.id) === String(id));
       if (!o) return;
 
       document.getElementById('order-id').value = o.id;
