@@ -286,7 +286,7 @@
             </div>
           </div>
           <div class="text-2xl font-bold text-slate-800" id="kpi-fondo-mom">$0</div>
-          <p class="text-xs text-slate-500 mt-1" id="kpi-mom-count">Aportes por ayuda de mamá</p>
+          <p class="text-xs text-slate-500 mt-1" id="kpi-mom-count">Solo pedidos entregados</p>
           <div class="absolute bottom-0 left-0 right-0 h-1 bg-rose-500"></div>
         </div>
 
@@ -298,7 +298,7 @@
             </div>
           </div>
           <div class="text-2xl font-bold text-brand-600" id="kpi-ganancia-tati">$0</div>
-          <p class="text-xs text-slate-500 mt-1">Utilidad personal de Tati</p>
+          <p class="text-xs text-slate-500 mt-1">Solo pedidos entregados</p>
           <div class="absolute bottom-0 left-0 right-0 h-1 bg-brand-500"></div>
         </div>
       </div>
@@ -715,17 +715,20 @@
         const advanceVal = Number(o.advance) || 0;
         const isDelivered = o.status === 'delivered';
 
+        // Ingresos activos y Re-inversión (20%) cuentan abono en pendientes y total en entregados
         const montoEfectivo = isDelivered ? valTotal : advanceVal;
-
         totalIngresosActivos += montoEfectivo;
         totalReinversion += montoEfectivo * 0.20;
 
-        if (o.momHelped) {
-          totalMom += montoEfectivo * 0.30;
-          totalTati += montoEfectivo * 0.50;
-          momOrderCount++;
-        } else {
-          totalTati += montoEfectivo * 0.80;
+        // Mom y Tati SOLO se cuentan cuando el pedido ya está entregado
+        if (isDelivered) {
+          if (o.momHelped) {
+            totalMom += valTotal * 0.30;
+            totalTati += valTotal * 0.50;
+            momOrderCount++;
+          } else {
+            totalTati += valTotal * 0.80;
+          }
         }
       });
 
@@ -753,7 +756,7 @@
       
       document.getElementById('kpi-reinversion').textContent = formatCOP(totals.totalReinversion);
       document.getElementById('kpi-fondo-mom').textContent = formatCOP(totals.totalMom);
-      document.getElementById('kpi-mom-count').textContent = `${totals.momOrderCount} con ayuda de mamá`;
+      document.getElementById('kpi-mom-count').textContent = `${totals.momOrderCount} entregados con ayuda de mamá`;
       
       document.getElementById('kpi-ganancia-tati').textContent = formatCOP(totals.totalTati);
     }
@@ -861,17 +864,22 @@
         if (!monthMap[monthKey]) {
           monthMap[monthKey] = { ingresos: 0, reinversion: 0, mom: 0, tati: 0, gastos: 0 };
         }
+        const valTotal = Number(o.value) || 0;
+        const advanceVal = Number(o.advance) || 0;
         const isDelivered = o.status === 'delivered';
-        const montoEfectivo = isDelivered ? (Number(o.value) || 0) : (Number(o.advance) || 0);
 
+        const montoEfectivo = isDelivered ? valTotal : advanceVal;
         monthMap[monthKey].ingresos += montoEfectivo;
         monthMap[monthKey].reinversion += montoEfectivo * 0.20;
 
-        if (o.momHelped) {
-          monthMap[monthKey].mom += montoEfectivo * 0.30;
-          monthMap[monthKey].tati += montoEfectivo * 0.50;
-        } else {
-          monthMap[monthKey].tati += montoEfectivo * 0.80;
+        // Mom y Tati SOLO se cuentan cuando el pedido está entregado
+        if (isDelivered) {
+          if (o.momHelped) {
+            monthMap[monthKey].mom += valTotal * 0.30;
+            monthMap[monthKey].tati += valTotal * 0.50;
+          } else {
+            monthMap[monthKey].tati += valTotal * 0.80;
+          }
         }
       });
 
@@ -1137,23 +1145,63 @@
       orders.forEach(o => {
         const dDate = o.deliveryDate || o.orderDate;
         const mKey = dDate ? dDate.substring(0, 7) : 'Sin Fecha';
-        if (!monthMap[mKey]) monthMap[mKey] = { ingresos: 0, reinversion: 0, mom: 0, tati: 0, gastos: 0 };
-        const monto = o.status === 'delivered' ? (Number(o.value) || 0) : (Number(o.advance) || 0);
-        monthMap[mKey].ingresos += monto;
-        monthMap[mKey].reinversion += monto * 0.20;
-        if (o.momHelped) { monthMap[mKey].mom += monto * 0.30; monthMap[mKey].tati += monto * 0.50; }
-        else { monthMap[mKey].tati += monto * 0.80; }
+        if (!monthMap[mKey]) {
+          monthMap[mKey] = { totalPedidos: 0, ingresos: 0, reinversion: 0, mom: 0, tati: 0, gastos: 0 };
+        }
+        
+        const valTotal = Number(o.value) || 0;
+        const advanceVal = Number(o.advance) || 0;
+        const isDelivered = o.status === 'delivered';
+        const montoEfectivo = isDelivered ? valTotal : advanceVal;
+
+        monthMap[mKey].totalPedidos++;
+        monthMap[mKey].ingresos += montoEfectivo;
+        monthMap[mKey].reinversion += montoEfectivo * 0.20;
+
+        // Mom y Tati SOLO se cuentan cuando el pedido está entregado
+        if (isDelivered) {
+          if (o.momHelped) {
+            monthMap[mKey].mom += valTotal * 0.30;
+            monthMap[mKey].tati += valTotal * 0.50;
+          } else {
+            monthMap[mKey].tati += valTotal * 0.80;
+          }
+        }
       });
+
       expenses.forEach(e => {
         const mKey = e.date ? e.date.substring(0, 7) : 'Sin Fecha';
-        if (!monthMap[mKey]) monthMap[mKey] = { ingresos: 0, reinversion: 0, mom: 0, tati: 0, gastos: 0 };
+        if (!monthMap[mKey]) {
+          monthMap[mKey] = { totalPedidos: 0, ingresos: 0, reinversion: 0, mom: 0, tati: 0, gastos: 0 };
+        }
         monthMap[mKey].gastos += Number(e.value) || 0;
       });
-      const rows = [["Mes", "Abonos/Ingresos", "Re-inversión (20%)", "Fondo Mom (30%)", "Ganancia Tati", "Gastos", "Balance Neto"]];
+
+      const rows = [[
+        "Mes",
+        "Total de pedidos del mes",
+        "Ingresó en total",
+        "Para reinversión (20%)",
+        "Destinado a Mom (30%)",
+        "Se quedó Tati",
+        "Gastos",
+        "Balance Neto"
+      ]];
+
       Object.keys(monthMap).sort().reverse().forEach(k => {
         const d = monthMap[k];
-        rows.push([formatMonthLabel(k), d.ingresos, d.reinversion, d.mom, d.tati, d.gastos, d.ingresos - d.gastos]);
+        rows.push([
+          formatMonthLabel(k),
+          d.totalPedidos,
+          d.ingresos,
+          d.reinversion,
+          d.mom,
+          d.tati,
+          d.gastos,
+          d.ingresos - d.gastos
+        ]);
       });
+
       downloadCSV("Tatacrochet_Resumen_Mensual.csv", rows);
     }
 
