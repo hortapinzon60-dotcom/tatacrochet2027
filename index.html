@@ -181,7 +181,7 @@
       </form>
 
       <div class="mt-6 text-center text-xs text-slate-400">
-        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">:3</code>
+        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">Tatis</code>
       </div>
     </div>
   </div>
@@ -585,7 +585,7 @@
   </div>
 
   <script>
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbypH6Nh8DJHykIVOuFdscAbQGp9EZu4QJXlcg5LON2wxmhEQigLIHIuLF4SDkofTQx4pg/exec";
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzbo1_cFliTZLf_9d62qrxhPX-2tm1jGrcfskuZnHXsFW7itwLNdosWxSV8cVek1gKs3Q/exec";
 
     let orders = [];
     let expenses = [];
@@ -618,18 +618,19 @@
     function limpiarFecha(val) {
       if (!val) return '';
       const str = String(val).trim();
+      if (!str || str === 'undefined' || str === 'null') return '';
 
-      // Si ya viene como YYYY-MM-DD
+      // 1. Si ya viene como YYYY-MM-DD (o ISO con hora 2026-12-22T05:00:00.000Z)
       const matchISO = str.match(/^(\d{4}-\d{2}-\d{2})/);
       if (matchISO) return matchISO[1];
 
-      // Si viene como DD/MM/YYYY
-      const matchDMY = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      // 2. Si viene como DD/MM/YYYY o DD-MM-YYYY
+      const matchDMY = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
       if (matchDMY) {
         return `${matchDMY[3]}-${matchDMY[2].padStart(2, '0')}-${matchDMY[1].padStart(2, '0')}`;
       }
 
-      // Si viene como texto de fecha de JS/Sheets (ej. "Sat Dec 05 2026...")
+      // 3. Si viene como texto de fecha de JS/Sheets (ej. "Sat Dec 05 2026...")
       const d = new Date(str);
       if (!isNaN(d.getTime())) {
         const y = d.getFullYear();
@@ -638,7 +639,8 @@
         return `${y}-${m}-${day}`;
       }
 
-      return '';
+      // 4. Respaldo: nunca devolver vacío si había un valor
+      return str.split('T')[0];
     }
 
     function togglePasswordVisibility(id) {
@@ -664,17 +666,22 @@
         const data = await response.json();
         
         if (data.orders) {
-          orders = data.orders.map(o => ({
-            ...o,
-            source: String(o.source || 'otro'),
-            orderDate: limpiarFecha(o.orderDate || o.date),
-            deliveryDate: limpiarFecha(o.deliveryDate || o.deliverydate || o.orderDate || o.date),
-            value: Number(o.value) || 0,
-            quantity: Number(o.quantity !== undefined && o.quantity !== "" ? o.quantity : 1) || 1,
-            advance: Number(o.advance !== undefined && o.advance !== "" ? o.advance : o.value) || 0,
-            momHelped: o.momHelped === true || o.momHelped === "true",
-            shippingCost: Number(o.shippingCost) || 0
-          }));
+          orders = data.orders.map(o => {
+            const rawOrderDate = o.orderDate ?? o.orderdate ?? o.date ?? o.fechaPedido ?? o.fecha_pedido ?? '';
+            const rawDeliveryDate = o.deliveryDate ?? o.deliverydate ?? o.fechaEntrega ?? o.fecha_entrega ?? rawOrderDate;
+
+            return {
+              ...o,
+              source: String(o.source || 'otro'),
+              orderDate: limpiarFecha(rawOrderDate),
+              deliveryDate: limpiarFecha(rawDeliveryDate),
+              value: Number(o.value) || 0,
+              quantity: Number(o.quantity !== undefined && o.quantity !== "" ? o.quantity : 1) || 1,
+              advance: Number(o.advance !== undefined && o.advance !== "" ? o.advance : o.value) || 0,
+              momHelped: o.momHelped === true || o.momHelped === "true",
+              shippingCost: Number(o.shippingCost) || 0
+            };
+          });
         } else {
           orders = Array.isArray(data) ? data : [];
         }
