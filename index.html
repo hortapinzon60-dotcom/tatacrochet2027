@@ -181,7 +181,7 @@
       </form>
 
       <div class="mt-6 text-center text-xs text-slate-400">
-        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">:3</code>
+        Clave predeterminada: <code class="bg-slate-100 px-2 py-1 rounded text-slate-600 font-mono">Tatis</code>
       </div>
     </div>
   </div>
@@ -482,11 +482,11 @@
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Valor Total ($ COP) *</label>
-            <input type="number" id="order-value" required min="0" step="1000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+            <input type="number" id="order-value" required min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Abono Inicial ($ COP)</label>
-            <input type="number" id="order-advance" min="0" step="500" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none bg-emerald-50/40 font-semibold text-emerald-800" placeholder="Ej: 20000">
+            <input type="number" id="order-advance" min="0" step="1" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none bg-emerald-50/40 font-semibold text-emerald-800" placeholder="Ej: 20000">
           </div>
         </div>
 
@@ -499,7 +499,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">Costo Envío ($)</label>
-              <input type="number" id="order-shipping-cost" min="0" step="500" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <input type="number" id="order-shipping-cost" min="0" step="1" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 text-sm bg-white">
             </div>
             <div>
               <label class="block text-[11px] font-semibold text-slate-600 mb-1">¿Envío Pagado?</label>
@@ -573,7 +573,7 @@
 
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Monto / Valor ($ COP) *</label>
-          <input type="number" id="expense-value" required min="0" step="500" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+          <input type="number" id="expense-value" required min="0" step="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
         </div>
 
         <div class="pt-2 flex items-center justify-end gap-3">
