@@ -848,9 +848,14 @@
           </td>
           <td class="py-3.5 px-6 text-center">
             ${o.momHelped ? `
-              <span class="inline-flex items-center gap-1 text-xs text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full font-medium">
-                <i data-lucide="heart" class="w-3 h-3 fill-rose-500"></i> Sí
-              </span>
+              <div class="inline-flex flex-col items-center">
+                <span class="inline-flex items-center gap-1 text-xs text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full font-medium">
+                  <i data-lucide="heart" class="w-3 h-3 fill-rose-500"></i> Sí
+                </span>
+                <span class="text-[11px] font-semibold text-rose-500 mt-1">
+                  ${formatCOP(valTotal * 0.30)}
+                </span>
+              </div>
             ` : `<span class="text-xs text-slate-400">No</span>`}
           </td>
           <td class="py-3.5 px-6 text-center">
